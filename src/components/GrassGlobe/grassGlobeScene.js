@@ -32,6 +32,10 @@ const FLOWER_ALPHA_TEST = 0.08;
 const FLOWER_RANDOM_BLEND_MIN = 0.42;
 const FLOWER_RANDOM_BLEND_RANGE = 0.38;
 const FLOWER_LOCAL_JITTER = 0.55;
+const FLOWER_MAX_TEXTURE_SIZE = 512;
+const FLOWER_LOAD_CONCURRENCY = 6;
+// Half-diagonal of FLOWER_SIZE (4.2 * sqrt(2)/2 ≈ 2.97) plus small margin for bounding check
+const FLOWER_PICK_RADIUS_SQ = (FLOWER_SIZE * 0.78) ** 2;
 
 function easeOutCubic(t) {
   return 1 - (1 - t) ** 3;
@@ -413,7 +417,57 @@ export async function initGrassGlobe(container, options = {}) {
   scene.add(flowersGroup);
 
   const flowerInstances = [];
+  const activeFadingFlowers = new Set();
   const textureLoader = new THREE.TextureLoader();
+
+  function disposeFlowerTexture(texture) {
+    if (!texture) return;
+    const img = texture.image;
+    texture.dispose();
+    if (img && typeof img.close === "function") {
+      img.close();
+    }
+  }
+
+  async function loadFlowerTexture(url) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        let bitmap = await createImageBitmap(blob);
+        const maxDim = Math.max(bitmap.width, bitmap.height);
+        if (maxDim > FLOWER_MAX_TEXTURE_SIZE) {
+          const scale = FLOWER_MAX_TEXTURE_SIZE / maxDim;
+          const resizeWidth = Math.max(1, Math.round(bitmap.width * scale));
+          const resizeHeight = Math.max(1, Math.round(bitmap.height * scale));
+          const resized = await createImageBitmap(blob, {
+            resizeWidth,
+            resizeHeight,
+            resizeQuality: "high",
+          });
+          bitmap.close();
+          bitmap = resized;
+        }
+        const texture = new THREE.Texture(bitmap);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
+        return texture;
+      } catch {
+        // Fall back to TextureLoader if fetch/createImageBitmap is unavailable or blocked
+      }
+    }
+
+    const texture = await textureLoader.loadAsync(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+  }
 
   function setPointerNDC(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -433,9 +487,19 @@ export async function initGrassGlobe(container, options = {}) {
   }
 
   function pickFlower() {
-    if (flowersGroup.children.length === 0) return [];
+    if (flowerInstances.length === 0) return [];
     raycaster.setFromCamera(mouseNDC, camera);
-    return raycaster.intersectObjects(flowersGroup.children, false);
+    const candidates = [];
+    for (const flower of flowerInstances) {
+      if (
+        raycaster.ray.distanceSqToPoint(flower.mesh.position) <=
+        FLOWER_PICK_RADIUS_SQ
+      ) {
+        candidates.push(flower.mesh);
+      }
+    }
+    if (candidates.length === 0) return [];
+    return raycaster.intersectObjects(candidates, false);
   }
 
   function getFlowerScreenPosition(mesh) {
@@ -561,10 +625,14 @@ export async function initGrassGlobe(container, options = {}) {
   }
 
   const flowerPlaneGeo = new THREE.PlaneGeometry(FLOWER_SIZE, FLOWER_SIZE);
+  const flowerZAxis = new THREE.Vector3(0, 0, 1);
 
-  async function addFlowerToGlobe(flowerData, index, totalCount) {
-    const texture = await textureLoader.loadAsync(flowerData.image);
-    texture.colorSpace = THREE.SRGBColorSpace;
+  async function addFlowerToGlobe(flowerData, place) {
+    const texture = await loadFlowerTexture(flowerData.image);
+    if (disposed) {
+      disposeFlowerTexture(texture);
+      return;
+    }
 
     const mat = new THREE.MeshBasicMaterial({
       map: texture,
@@ -576,12 +644,8 @@ export async function initGrassGlobe(container, options = {}) {
     });
 
     const mesh = new THREE.Mesh(flowerPlaneGeo, mat);
-    const place = placementOnSphere(index, totalCount);
     mesh.position.copy(place.basePos);
-    mesh.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1),
-      place.normal,
-    );
+    mesh.quaternion.setFromUnitVectors(flowerZAxis, place.normal);
 
     mesh.userData.flowerMeta = {
       name: flowerData.name,
@@ -591,7 +655,7 @@ export async function initGrassGlobe(container, options = {}) {
     };
 
     flowersGroup.add(mesh);
-    flowerInstances.push({
+    const instance = {
       mesh,
       basePos: place.basePos,
       normal: place.normal,
@@ -600,13 +664,15 @@ export async function initGrassGlobe(container, options = {}) {
       bendT1: 0,
       bendT2: 0,
       fade: 0,
-    });
+    };
+    flowerInstances.push(instance);
+    activeFadingFlowers.add(instance);
   }
 
   function updateFlowerFades(dt) {
-    for (const flower of flowerInstances) {
-      if (flower.fade >= 1) continue;
+    if (activeFadingFlowers.size === 0) return;
 
+    for (const flower of activeFadingFlowers) {
       flower.fade = Math.min(1, flower.fade + dt / FLOWER_FADE_DURATION);
       const mat = flower.mesh.material;
       mat.opacity = easeOutCubic(flower.fade);
@@ -614,17 +680,21 @@ export async function initGrassGlobe(container, options = {}) {
       if (flower.fade >= 1) {
         mat.opacity = 1;
         mat.alphaTest = FLOWER_ALPHA_TEST;
+        activeFadingFlowers.delete(flower);
       }
     }
   }
 
   function updateFlowerBends(dt) {
+    if (flowerInstances.length === 0) return;
+
     const mx = mouseWorld.value.x;
     const my = mouseWorld.value.y;
     const mz = mouseWorld.value.z;
     const mRadius = mouseRadius.value;
     const mStrength = mouseStrength.value;
     const oRadius = outerRadius.value;
+    const oRadiusSq = oRadius * oRadius;
     const oStrength = outerStrength.value;
 
     for (const flower of flowerInstances) {
@@ -634,7 +704,20 @@ export async function initGrassGlobe(container, options = {}) {
       const dx = bx - mx;
       const dy = by - my;
       const dz = bz - mz;
-      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.0001;
+      const distSq = dx * dx + dy * dy + dz * dz;
+      const isAtRest =
+        Math.abs(flower.bendT1) < 1e-4 && Math.abs(flower.bendT2) < 1e-4;
+
+      if (distSq >= oRadiusSq && isAtRest) {
+        if (flower.bendT1 !== 0 || flower.bendT2 !== 0) {
+          flower.bendT1 = 0;
+          flower.bendT2 = 0;
+          flower.mesh.position.set(bx, by, bz);
+        }
+        continue;
+      }
+
+      const dist = Math.sqrt(distSq) + 0.0001;
 
       const pushOnT1 = dx * flower.t1.x + dy * flower.t1.y + dz * flower.t1.z;
       const pushOnT2 = dx * flower.t2.x + dy * flower.t2.y + dz * flower.t2.z;
@@ -692,19 +775,11 @@ export async function initGrassGlobe(container, options = {}) {
     window.addEventListener("resize", handleResize);
   }
 
-  function orientCameraTowardFlower(flower) {
-    const viewDir = flower.basePos.clone().normalize();
+  function orientCameraTowardPlace(place) {
+    const viewDir = place.basePos.clone().normalize();
     const distance = camera.position.distanceTo(controls.target);
     camera.position.copy(viewDir.multiplyScalar(distance));
     controls.update();
-  }
-
-  function pickFlowerForInitialView() {
-    if (flowerInstances.length === 0) return null;
-    for (const flower of flowerInstances) {
-      if (Math.abs(flower.normal.y) < 0.85) return flower;
-    }
-    return flowerInstances[0];
   }
 
   for (let i = 0; i < 3; i++) {
@@ -719,15 +794,6 @@ export async function initGrassGlobe(container, options = {}) {
   let initialViewSet = false;
   const loadedFlowerIds = new Set();
   let nextFlowerIndex = 0;
-
-  function maybeSetInitialView() {
-    if (initialViewSet || flowerInstances.length === 0) return;
-    const initialViewFlower = pickFlowerForInitialView();
-    if (initialViewFlower) {
-      orientCameraTowardFlower(initialViewFlower);
-      initialViewSet = true;
-    }
-  }
 
   renderer.setAnimationLoop(() => {
     if (disposed) return;
@@ -760,17 +826,41 @@ export async function initGrassGlobe(container, options = {}) {
     const totalCount = startIndex + toLoad.length;
     nextFlowerIndex = totalCount;
 
-    const tasks = toLoad.map((flower, offset) => {
-      const index = startIndex + offset;
-      return addFlowerToGlobe(flower, index, totalCount)
-        .then(() => maybeSetInitialView())
-        .catch((err) => {
+    // Precompute deterministic sphere placements so we can orient the camera
+    // immediately and prioritize loading front-hemisphere flowers first.
+    const queue = toLoad.map((flower, offset) => ({
+      flower,
+      place: placementOnSphere(startIndex + offset, totalCount),
+    }));
+
+    if (!initialViewSet && queue.length > 0) {
+      const initialEntry =
+        queue.find((entry) => Math.abs(entry.place.normal.y) < 0.85) ??
+        queue[0];
+      orientCameraTowardPlace(initialEntry.place);
+      initialViewSet = true;
+    }
+
+    const camDir = camera.position.clone().normalize();
+    queue.sort(
+      (a, b) => b.place.normal.dot(camDir) - a.place.normal.dot(camDir),
+    );
+
+    let cursor = 0;
+    const workerCount = Math.min(FLOWER_LOAD_CONCURRENCY, queue.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (!disposed && cursor < queue.length) {
+        const { flower, place } = queue[cursor++];
+        try {
+          await addFlowerToGlobe(flower, place);
+        } catch (err) {
           loadedFlowerIds.delete(flower.id ?? flower.image);
           console.error("[GrassGlobe] flower load", err);
-        });
+        }
+      }
     });
 
-    await Promise.all(tasks);
+    await Promise.all(workers);
   }
 
   return {
@@ -795,7 +885,21 @@ export async function initGrassGlobe(container, options = {}) {
         window.removeEventListener("resize", handleResize);
       }
       clearTimeout(resizeTimeout);
+      activeFadingFlowers.clear();
+      for (const flower of flowerInstances) {
+        const mat = flower.mesh.material;
+        disposeFlowerTexture(mat.map);
+        mat.dispose();
+      }
+      flowerInstances.length = 0;
+      flowersGroup.clear();
       flowerPlaneGeo.dispose();
+      grass.geometry.dispose();
+      grassMat.dispose();
+      innerSphereGeo.dispose();
+      innerSphereMat.dispose();
+      hitSphereGeo.dispose();
+      hitMesh.material.dispose();
       renderer.dispose();
       if (canvas.parentNode === container) {
         container.removeChild(canvas);

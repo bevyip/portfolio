@@ -72,13 +72,18 @@ export async function saveFlower({ name, image, message }, env = process.env) {
 
   const supabase = getSupabaseAdmin(env);
   const { contentType, buffer } = parseDataUrl(image);
-  const ext = contentType.includes("png") ? "png" : "png";
+  const ext = contentType.includes("webp")
+    ? "webp"
+    : contentType.includes("jpeg") || contentType.includes("jpg")
+      ? "jpg"
+      : "png";
   const objectPath = `${randomUUID()}.${ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from(FLOWERS_BUCKET)
     .upload(objectPath, buffer, {
       contentType: contentType || "image/png",
+      cacheControl: "31536000",
       upsert: false,
     });
 

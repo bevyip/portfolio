@@ -68,7 +68,6 @@
 
 .natural-play-bento-item--black {
   background: #000;
-  border-color: #333;
 }
 
 @media (min-width: 1026px) and (hover: hover) {

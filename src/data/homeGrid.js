@@ -66,18 +66,19 @@ export function getHomeGridProjects(filterId = "all") {
 
 /**
  * Combined homepage “All” placement.
- * Reading order: Block Party, Dandi, draw canvas, then current top play,
+ * Reading order: Block Party, Dandi, Flow Tools, then draw canvas & current top play,
  * Confido around 8th, then the existing play order.
  */
 export const combinedHomePositions = {
   ...allPlayPositions,
   "block-party": { col: 1, rowStart: 1, rowEnd: 2 },
   "dandi-bio-smart-wearable": { col: 2, rowStart: 1, rowEnd: 2 },
-  "draw-canvas": { col: 3, rowStart: 1, rowEnd: 3 },
-  "art-gallery": { col: 1, rowStart: 4, rowEnd: 5 },
-  "floral-jukebox": { col: 3, rowStart: 3, rowEnd: 4 },
+  "flow-tools": { col: 3, rowStart: 1, rowEnd: 3 },
+  "art-gallery": { col: 3, rowStart: 3, rowEnd: 5 },
+  "draw-canvas": { col: 1, rowStart: 4, rowEnd: 5 },
+  "floral-jukebox": { col: 3, rowStart: 5, rowEnd: 6 },
   "page-canvas": { col: 2, rowStart: 4, rowEnd: 6 },
-  "spherical-shopping": { col: 3, rowStart: 4, rowEnd: 6 },
+  "spherical-shopping": { col: 3, rowStart: 6, rowEnd: 8 },
   "ascii-filter": { col: 1, rowStart: 5, rowEnd: 7 },
   "confido-approval-flow": { col: 2, rowStart: 5, rowEnd: 7 },
 };
@@ -90,9 +91,10 @@ export const productDesignPositions = {
 /** Creative Tech only: unique alignment changes. **/
 const creativeTechPositions = {
   ...allPlayPositions,
-  "page-canvas": allPlayPositions["draw-canvas"],
-  "draw-canvas": allPlayPositions["page-canvas"],
-  "art-gallery": { col: 3, rowStart: 1, rowEnd: 2 },
+  "flow-tools": { col: 2, rowStart: 1, rowEnd: 3 },
+  "draw-canvas": { col: 3, rowStart: 1, rowEnd: 3 },
+  "art-gallery": { col: 3, rowStart: 3, rowEnd: 4 },
+  "page-canvas": { col: 3, rowStart: 4, rowEnd: 6 },
   "floral-jukebox": { col: 2, rowStart: 5, rowEnd: 6 },
   "neumorphic-buttons": { col: 1, rowStart: 10, rowEnd: 12 },
 };

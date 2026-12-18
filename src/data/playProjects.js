@@ -8,6 +8,28 @@ const vid = (id) => `${CDN}/video/upload/f_auto,q_auto/${id}.mp4`;
 
 export const playProjects = [
   {
+    id: "flow-tools",
+    size: "tall",
+    theme: "black",
+    tags: ["Google", "Nano Banana 3", "AI Tool"],
+    category: "digital",
+    media: {
+      image: "/projects/flow-tools/thumbnail.gif",
+    },
+    actions: [
+      {
+        type: "live",
+        tooltip: "View Tool",
+        url: "https://flow.google.com/shared/tool/558ce6c1-28cc-43d2-87c9-d36c79c7be32",
+      },
+      {
+        type: "X",
+        tooltip: "View on X",
+        url: "https://x.com/FlowbyGoogle/status/2130435097681883138?a=3289hZKh6pl1qyQpn9I&s=20",
+      },
+    ],
+  },
+  {
     id: "block-party",
     size: "tall",
     theme: "white",
