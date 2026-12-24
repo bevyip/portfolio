@@ -5,6 +5,8 @@
   overflow: hidden;
   background: transparent;
   --pixel-cat-scale: 2;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -100,11 +102,11 @@
   overflow: hidden;
   cursor: pointer;
   transform-origin: bottom center;
-  transition: transform 0.05s linear;
 }
 
 .pixel-cat-sprite-img {
   position: absolute;
+  display: block;
   max-width: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -114,12 +116,40 @@
 .pixel-cat-floating-heart {
   position: absolute;
   z-index: 4;
-  bottom: calc(29px * var(--pixel-cat-scale) + 8px);
+  bottom: calc(30px * var(--pixel-cat-scale) + 8px);
   pointer-events: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   animation: pixel-cat-float-up 1s ease-out forwards;
-  transform: translateX(-100%);
+  transform: translateX(-50%);
+}
+
+.pixel-cat-zzz {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(18px * var(--pixel-cat-scale) + 6px);
+  font-family: "Pokemon GB", monospace;
+  font-size: 9px;
+  line-height: 1;
+  color: #3a3a3a;
+  pointer-events: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  animation: pixel-cat-zzz-float 1.7s ease-out forwards;
+}
+
+@keyframes pixel-cat-zzz-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.85);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -18px) scale(1.1);
+  }
 }
 
 .pixel-cat-cursor-ping {

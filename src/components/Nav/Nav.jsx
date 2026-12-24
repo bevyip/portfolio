@@ -5,12 +5,14 @@ import { useLenis } from "@studio-freight/react-lenis";
 import { useLenisScroll } from "../../hooks/useLenisScroll";
 import { LANDING_NAV_DELAY, LANDING_NAV_DURATION } from "../../pages/Home/Home";
 import { isHomePath, isDefaultHomePath } from "../../constants/homeRoutes";
+import { useLoader } from "../../context/LoaderContext";
 import "./Nav.css";
 import darkLogo from "../../assets/img/dark-logo.png";
 import lightLogo from "../../assets/img/light-logo.png";
 import flowerIcon from "../../assets/img/flower.png";
 
 const Nav = () => {
+  const { introPhase } = useLoader();
   const location = useLocation();
   const navigate = useNavigate();
   const lenis = useLenis();
@@ -93,9 +95,8 @@ const Nav = () => {
     "/dandi",
     "/blockparty",
   ];
-  const NAV_FADE_DELAY = isDefaultHomePath(location.pathname)
-    ? LANDING_NAV_DELAY
-    : 0.5;
+  const onDefaultHomePath = isDefaultHomePath(location.pathname);
+  const effectiveHomePhase = onDefaultHomePath ? introPhase : "idle";
 
   useEffect(() => {
     if (!navRef.current) return;
@@ -103,6 +104,47 @@ const Nav = () => {
     const path = location.pathname;
     const isWorkPage = path === "/work";
     const isCaseStudyPage = CASE_STUDY_PATHS.includes(path);
+    const onDefaultHome = isDefaultHomePath(path);
+
+    // While first-visit Boba loader or lens is active on Home, hold navbar hidden above viewport
+    if (onDefaultHome && (effectiveHomePhase === "loader" || effectiveHomePhase === "lens")) {
+      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      return;
+    }
+
+    // Coordinated first-visit reveal: navbar glides smoothly downward AFTER left hero rises (+1.63s)
+    if (onDefaultHome && effectiveHomePhase === "reveal") {
+      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      const navTl = gsap.timeline();
+      navTl.to(navRef.current, {
+        y: 0,
+        opacity: 1,
+        duration: LANDING_NAV_DURATION,
+        ease: "power3.out",
+        delay: 1.63,
+      });
+      return () => navTl.kill();
+    }
+
+    // Once first-visit reveal finishes while staying on Home, keep nav visible without re-animating
+    if (onDefaultHome && effectiveHomePhase === "done") {
+      gsap.set(navRef.current, { y: 0, opacity: 1 });
+      return;
+    }
+
+    // Non-loader / returning visit to Home: same Boba -> Landing Text -> Nav (+1.48s) -> Work sequence!
+    if (onDefaultHome && effectiveHomePhase === "idle") {
+      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      const navTl = gsap.timeline();
+      navTl.to(navRef.current, {
+        y: 0,
+        opacity: 1,
+        duration: LANDING_NAV_DURATION,
+        ease: "power3.out",
+        delay: LANDING_NAV_DELAY,
+      });
+      return () => navTl.kill();
+    }
 
     // Set initial state - position above viewport
     gsap.set(navRef.current, {
@@ -121,7 +163,7 @@ const Nav = () => {
       return;
     }
 
-    // All other pages (home, about, pixel-cat, not-found): unified fade-in timing
+    // All other pages (about, flower, pixel-cat, not-found): keep original fast nav fade-in timing
     const navTl = gsap.timeline({
       defaults: { ease: "power2.out" },
     });
@@ -129,15 +171,15 @@ const Nav = () => {
     navTl.to(navRef.current, {
       y: 0,
       opacity: 1,
-      duration: LANDING_NAV_DURATION,
+      duration: 0.7,
       ease: "power2.out",
-      delay: NAV_FADE_DELAY,
+      delay: 0.5,
     });
 
     return () => {
       navTl.kill();
     };
-  }, [location.pathname]);
+  }, [location.pathname, effectiveHomePhase]);
 
   useEffect(() => {
     const layout = () => {

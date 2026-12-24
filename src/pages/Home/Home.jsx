@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
+import React, { useState, useRef, useLayoutEffect, useMemo } from "react";
 import { gsap } from "gsap";
 import Footer from "../../components/Footer/Footer";
 import PlayBentoGridNatural from "../../components/Work/PlayBentoGrid";
 import PixelCat from "../../components/PixelCat/PixelCat";
+import { useLoader } from "../../context/LoaderContext";
 import {
   HOME_FILTERS,
   getHomeGridPositions,
@@ -13,15 +14,15 @@ import confidoLogo from "../../assets/img/logo-stickers/confido-logo.png";
 import googleLogo from "../../assets/img/logo-stickers/google-logo.png";
 import "./Home.css";
 
-const LANDING_FADE_DURATION = 1;
-const LANDING_EASE = "power2.out";
-// Pixel cat rises in with nav (matches Nav.jsx)
-export const LANDING_NAV_DELAY = 0.85;
-export const LANDING_NAV_DURATION = 0.7;
+// Synced navbar entrance timing on Home (return / non-loader visits)
+export const LANDING_NAV_DELAY = 1.48;
+export const LANDING_NAV_DURATION = 0.86;
 
 const Home = () => {
+  const { introPhase, isLoaderActive, setIntroPhase } = useLoader();
   const [projectFilter, setProjectFilter] = useState("all");
   const filterRef = useRef(null);
+  const workSectionRef = useRef(null);
   const [filterIndicator, setFilterIndicator] = useState({
     left: 0,
     top: 0,
@@ -63,51 +64,227 @@ const Home = () => {
     };
   }, [projectFilter]);
 
-  // Landing: rise-from-baseline for title and bio (same style as Play), start on mount to avoid lag
-  useEffect(() => {
+  // Landing entrance: unified Boba -> Landing Text -> Nav -> Work (1-2-3 bento) choreography
+  // for BOTH first-visit post-loader handoff ("reveal") and non-loader visits/returns ("idle").
+  useLayoutEffect(() => {
     const titleEl = heroTitleRef.current;
     const bioEl = bioRef.current;
     const cat = landingCatRef.current;
-    if (!titleEl || !bioEl || !cat) return;
+    if (!titleEl || !bioEl || !cat) return undefined;
 
     const titleLines = titleEl.querySelectorAll(".home-hero-line-inner");
     const bioLine = bioEl.querySelector(".home-bio-line-inner");
-    if (!titleLines.length || !bioLine) return;
+    if (!titleLines.length || !bioLine) return undefined;
 
-    gsap.set(titleLines, { y: "100%" });
-    gsap.set(bioLine, { y: "100%" });
+    const getVisibleBentoCards = () => {
+      const workEl = workSectionRef.current;
+      if (!workEl) return [];
+      const isDesktop = window.innerWidth >= 1024;
+      const rootSelector = isDesktop
+        ? ".home-play-bento-grid-natural-desktop .home-play-bento-natural-col > *"
+        : ".home-play-bento-grid-natural-mobile > *";
+      const cards = Array.from(workEl.querySelectorAll(rootSelector));
+      // Sort in reading order (row-by-row, left-to-right) for desktop 3-column bento!
+      if (isDesktop) {
+        cards.sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          const rowDiff = Math.round(ra.top / 48) - Math.round(rb.top / 48);
+          return rowDiff !== 0 ? rowDiff : ra.left - rb.left;
+        });
+      }
+      return cards;
+    };
 
-    const tl = gsap.timeline();
-    tl.to(titleLines, {
-      y: 0,
-      duration: LANDING_FADE_DURATION,
-      ease: LANDING_EASE,
-    })
-      .to(
+    // While first-visit loader or soft lens is running: keep cat positioned at final y=0 (opacity 0)
+    // so PortfolioLoader measures its exact resting pixel box, and hold hero/work hidden cleanly.
+    if (introPhase === "loader" || introPhase === "lens") {
+      gsap.set(titleLines, { y: "120%", opacity: 0 });
+      gsap.set(bioLine, { y: "120%", opacity: 0 });
+      gsap.set(cat, { opacity: 0, y: 0 });
+      if (filterRef.current) {
+        gsap.set(filterRef.current, { opacity: 0, y: 10 });
+      }
+      const cards = getVisibleBentoCards();
+      if (cards.length) {
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985 });
+      }
+      return undefined;
+    }
+
+    // Coordinated first-visit reveal right after Boba lands and the soft circular lens settles!
+    if (introPhase === "reveal") {
+      // 1-frame pixel-locked handoff to live PixelCat; keep hero & bio 100% hidden until rise starts
+      gsap.set(cat, { opacity: 1, y: 0 });
+      gsap.set(titleLines, { y: "120%", opacity: 0 });
+      gsap.set(bioLine, { y: "120%", opacity: 0 });
+
+      const cards = getVisibleBentoCards();
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (filterRef.current) {
+            gsap.set(filterRef.current, { clearProps: "transform,opacity" });
+          }
+          if (cards.length) {
+            gsap.set(cards, { clearProps: "transform,opacity" });
+          }
+          setIntroPhase("done");
+        },
+      });
+
+      // Slight breathing pause (+0.65s after lens settles), then both hero lines rise TOGETHER, followed by bio (+0.93s)
+      tl.to(
+        titleLines,
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.92,
+          ease: "power4.out",
+        },
+        0.65,
+      ).to(
         bioLine,
         {
           y: 0,
-          duration: LANDING_FADE_DURATION,
-          ease: LANDING_EASE,
+          opacity: 1,
+          duration: 0.86,
+          ease: "power3.out",
         },
-        "-=0.2",
-      )
-      .to(
+        0.93,
+      );
+
+      // Navbar glides downward at 1.63s (coordinated in Nav.jsx), then Work filters (+2.37s) & Bento cards (+2.57s, 115ms stagger)
+      if (filterRef.current) {
+        tl.to(
+          filterRef.current,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.56,
+            ease: "power2.out",
+          },
+          2.37,
+        );
+      }
+
+      if (cards.length) {
+        tl.to(
+          cards,
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.76,
+            stagger: 0.115,
+            ease: "power3.out",
+          },
+          2.57,
+        );
+      }
+
+      return () => tl.kill();
+    }
+
+    // Returning / non-loader visit (introPhase === "idle") — EXACT SAME sequence:
+    // 1. Boba component -> 2. Landing text (hero lines together + bio) -> 3. Nav -> 4. Work filter + Bento cards 1, 2, 3!
+    if (introPhase === "idle") {
+      gsap.set(cat, { opacity: 0, y: 24 });
+      gsap.set(titleLines, { y: "120%", opacity: 0 });
+      gsap.set(bioLine, { y: "120%", opacity: 0 });
+      if (filterRef.current) {
+        gsap.set(filterRef.current, { opacity: 0, y: 10 });
+      }
+      const cards = getVisibleBentoCards();
+      if (cards.length) {
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985 });
+      }
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (filterRef.current) {
+            gsap.set(filterRef.current, { clearProps: "transform,opacity" });
+          }
+          if (cards.length) {
+            gsap.set(cards, { clearProps: "transform,opacity" });
+          }
+        },
+      });
+
+      // 1. Boba comes in first
+      tl.to(
         cat,
         {
           opacity: 1,
           y: 0,
-          duration: LANDING_NAV_DURATION,
-          ease: LANDING_EASE,
+          duration: 0.68,
+          ease: "power3.out",
         },
-        LANDING_NAV_DELAY,
-      );
+        0.04,
+      )
+        // 2. Landing text next (both hero lines together, then bio)
+        .to(
+          titleLines,
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.92,
+            ease: "power4.out",
+          },
+          0.52,
+        )
+        .to(
+          bioLine,
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.86,
+            ease: "power3.out",
+          },
+          0.8,
+        );
 
-    return () => tl.kill();
-  }, []);
+      // 3. Nav glides downward at 1.48s (coordinated in Nav.jsx)
+      // 4. Work filters (+2.18s) & Bento cards (+2.38s, smooth 1-2-3 reading-order cascade)
+      if (filterRef.current) {
+        tl.to(
+          filterRef.current,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.56,
+            ease: "power2.out",
+          },
+          2.18,
+        );
+      }
+
+      if (cards.length) {
+        tl.to(
+          cards,
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.76,
+            stagger: 0.115,
+            ease: "power3.out",
+          },
+          2.38,
+        );
+      }
+
+      return () => tl.kill();
+    }
+
+    // introPhase === "done": ensure everything is cleanly visible
+    gsap.set(titleLines, { y: 0, opacity: 1 });
+    gsap.set(bioLine, { y: 0, opacity: 1 });
+    gsap.set(cat, { opacity: 1, y: 0 });
+    return undefined;
+  }, [introPhase, setIntroPhase]);
 
   const combinedWorkSection = (
-    <section id="work" className="home-work home-work--combined">
+    <section id="work" ref={workSectionRef} className="home-work home-work--combined">
       <div className="home-work-inner page-content-shell">
         <div
           ref={filterRef}
@@ -237,7 +414,7 @@ const Home = () => {
                 </p>
               </div>
               <div ref={landingCatRef} className="home-landing-cat">
-                <PixelCat />
+                <PixelCat deferIntroBubble={isLoaderActive} />
               </div>
             </div>
           </div>

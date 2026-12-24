@@ -11,7 +11,7 @@ export const playProjects = [
     id: "flow-tools",
     size: "tall",
     theme: "black",
-    tags: ["Google", "Nano Banana 3", "AI Tool"],
+    tags: ["Gemini AI", "AI Tools"],
     category: "digital",
     media: {
       image: "/projects/flow-tools/thumbnail.gif",

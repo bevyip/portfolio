@@ -40,24 +40,29 @@
 }
 
 @media (max-width: 767px) {
+  .home-landing {
+    padding-top: clamp(7rem, 15vh, 9.5rem);
+    padding-bottom: 0;
+  }
   .home-landing-content {
     padding-bottom: 0;
   }
   .home-landing-grid {
-    gap: 0;
+    gap: 1.5rem;
   }
-  .pixel-cat-scene {
-    height: 140px;
-    bottom: -30px;
+  .home-landing-cat {
+    min-height: 148px;
+    padding-bottom: 0;
   }
-  .home-landing-cat .pixel-cat-floating-heart {
-    bottom: 110px;
+  .home-landing-cat .pixel-cat-scene {
+    height: 148px;
+    bottom: 0;
   }
 }
 
 @media (min-width: 768px) {
   .home-landing-grid {
-    grid-template-columns: max-content minmax(12rem, 1fr);
+    grid-template-columns: minmax(0, max-content) minmax(14rem, 1fr);
     column-gap: 1.5rem;
     align-items: end;
   }

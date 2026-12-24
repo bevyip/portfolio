@@ -4,6 +4,8 @@ import { ReactLenis, useLenis } from "@studio-freight/react-lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Analytics } from "@vercel/analytics/react";
 import Nav from "./components/Nav/Nav";
+import PortfolioLoader from "./components/PortfolioLoader/PortfolioLoader";
+import { LoaderProvider } from "./context/LoaderContext";
 import ScrollToTop from "./components/ScrollToTop";
 import BackToTop from "./components/BackToTop/BackToTop";
 import Home from "./pages/Home/Home";
@@ -62,37 +64,40 @@ function App() {
       }}
     >
       <Router>
-        <LenisScrollTriggerIntegration />
-        <ScrollToTop />
-        <BackToTop />
-        <div className="app min-h-screen relative">
-          <div
-            className="fixed top-0 left-0 w-full"
-            style={{
-              zIndex: 100,
-              pointerEvents: "none",
-            }}
-          >
-            <div style={{ pointerEvents: "auto" }}>
-              <Nav />
+        <LoaderProvider>
+          <PortfolioLoader />
+          <LenisScrollTriggerIntegration />
+          <ScrollToTop />
+          <BackToTop />
+          <div className="app min-h-screen relative">
+            <div
+              className="fixed top-0 left-0 w-full"
+              style={{
+                zIndex: 100,
+                pointerEvents: "none",
+              }}
+            >
+              <div style={{ pointerEvents: "auto" }}>
+                <Nav />
+              </div>
             </div>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/work" element={<Work />} />
+              <Route path="/venmo" element={<VenmoCaseStudy />} />
+              <Route path="/moodle" element={<MoodleCaseStudy />} />
+              <Route path="/wholefoods" element={<WholeFoodsCaseStudy />} />
+              <Route path="/confido" element={<ConfidoCaseStudy />} />
+              <Route path="/dandi" element={<DandiCaseStudy />} />
+              <Route path="/pixel-cat" element={<PixelCatPage />} />
+              <Route path="/flower" element={<PlantYourFlower />} />
+              <Route path="/blockparty" element={<BlockPartyCaseStudy />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </div>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/work" element={<Work />} />
-            <Route path="/venmo" element={<VenmoCaseStudy />} />
-            <Route path="/moodle" element={<MoodleCaseStudy />} />
-            <Route path="/wholefoods" element={<WholeFoodsCaseStudy />} />
-            <Route path="/confido" element={<ConfidoCaseStudy />} />
-            <Route path="/dandi" element={<DandiCaseStudy />} />
-            <Route path="/pixel-cat" element={<PixelCatPage />} />
-            <Route path="/flower" element={<PlantYourFlower />} />
-            <Route path="/blockparty" element={<BlockPartyCaseStudy />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-        <Analytics />
+          <Analytics />
+        </LoaderProvider>
       </Router>
     </ReactLenis>
   );
