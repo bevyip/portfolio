@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLoader } from "../../context/LoaderContext";
 import "./PortfolioLoader.css";
+
+const IS_DEV = import.meta.env.DEV;
 
 const LOADER_ASSETS = {
   idle: "/pixel-cat/idle-sheet.png",
@@ -39,6 +41,7 @@ const GRASS_META = {
 };
 const GRASS_CYCLE_W = GRASS_PAT.reduce((sum, k) => sum + GRASS_META[k].w, 0);
 
+const easeOutQuad = (t) => 1 - Math.pow(1 - t, 2);
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
 const easeInOutCubic = (t) =>
@@ -307,31 +310,31 @@ function computeTimeline(w, scale) {
     360,
     Math.round((skidStartX - runInStart) / runPxPerMs),
   );
-  // Exact easeOutCubic velocity continuity: v0 = 3 * skidDist / skidDur => skidDur = 3 * skidDist / runPxPerMs
-  const skidDur = Math.max(680, Math.min(1050, Math.round((3 * skidDist) / runPxPerMs)));
-  const skidPauseEnd = skidDur + 520; // Single clean pause right after the skid stops (in skid f0)
+  // Exact easeOutQuad velocity continuity: v0 = 2 * skidDist / skidDur => skidDur = 2 * skidDist / runPxPerMs
+  const skidDur = Math.max(460, Math.min(720, Math.round((2 * skidDist) / runPxPerMs)));
+  const skidPauseEnd = skidDur + 380; // Single clean pause right after the skid stops (in skid f0)
   const skidRecoverEnd = skidPauseEnd + 130; // Fluid uninterrupted shift through normal all-fours (idle f0, no pause!)
   const skidTransEnd = skidRecoverEnd + 130; // Fluid uninterrupted fold through half-crouch (skid f1) directly into crouch!
 
-  // Beat 1: Calm striped yarn roll-in
-  const T_ROLL_END = 2500;
-  const T_RUN_IN_START = 2760;
+  // Beat 1: Calm striped yarn roll-in (Boba starts running in just before the ball settles into center)
+  const T_ROLL_END = 1300;
+  const T_RUN_IN_START = 950;
 
-  // Beat 2: Long early skid -> pause -> fluid upright+half-crouch fold -> 1.3s crouch -> Poke 1 -> shift & 1.0s crouch -> Poke 2 -> calm skip -> extra pause -> Paw-Bat
+  // Beat 2: Long early skid -> pause -> fluid upright+half-crouch fold -> 0.8s crouch -> Poke 1 -> shift & 0.55s crouch -> Poke 2 -> calm skip -> brief pause -> Paw-Bat
   const T_POKE_START = T_RUN_IN_START + runInDur;
-  const T_POKE1_CONTACT = T_POKE_START + skidTransEnd + 1300;
-  const T_POKE2_CONTACT = T_POKE_START + skidTransEnd + 3200;
-  const POKE_DUR = skidTransEnd + 5060;
+  const T_POKE1_CONTACT = T_POKE_START + skidTransEnd + 800;
+  const T_POKE2_CONTACT = T_POKE_START + skidTransEnd + 2250;
+  const POKE_DUR = skidTransEnd + 3710;
 
   const T_BAT_START = T_POKE_START + POKE_DUR;
   const T_BAT_CONTACT = T_BAT_START + 200;
   const T_BAT_END = T_BAT_START + 580;
 
-  // Beat 3: Reaction beat (+680ms) -> crouch (780ms) -> 4 slower wiggles (L, R, L, R @ 200ms/frame = 1600ms) -> 440ms slight coiled freeze -> run off
-  const T_POUNCE_START = T_BAT_END + 680;
-  const CROUCH_DUR = 780;
-  const WIGGLE_DUR = 1600;
-  const WIGGLE_HOLD_DUR = 440;
+  // Beat 3: Reaction beat (+420ms) -> crouch (520ms) -> 2 slower wiggles (L, R @ 200ms/frame = 800ms) -> 220ms slight coiled freeze -> run off
+  const T_POUNCE_START = T_BAT_END + 420;
+  const CROUCH_DUR = 520;
+  const WIGGLE_DUR = 800;
+  const WIGGLE_HOLD_DUR = 220;
   const T_POUNCE_END =
     T_POUNCE_START + CROUCH_DUR + WIGGLE_DUR + WIGGLE_HOLD_DUR;
   const chaseEndX = w + 42 * scale;
@@ -386,11 +389,26 @@ function computeTimeline(w, scale) {
 }
 
 export default function PortfolioLoader() {
-  const { introPhase, isLoaderActive, setIntroPhase, skipIntro } = useLoader();
+  const {
+    introPhase,
+    isLoaderActive,
+    replayCount,
+    setIntroPhase,
+    skipIntro,
+    replayIntro,
+  } = useLoader();
   const loaderLayerRef = useRef(null);
   const loaderCanvasRef = useRef(null);
   const irisLayerRef = useRef(null);
   const irisCanvasRef = useRef(null);
+  const scrubberRef = useRef(null);
+  const timeLabelRef = useRef(null);
+  const devPlaybackRef = useRef({
+    paused: false,
+    seekElapsed: null,
+    totalDur: 10000,
+  });
+  const [devPaused, setDevPaused] = useState(false);
 
   // Escape key skips the loader immediately
   useEffect(() => {
@@ -435,12 +453,21 @@ export default function PortfolioLoader() {
       if (cancelled) return;
       let elapsed = 0;
       let lastNow = performance.now();
+      devPlaybackRef.current.paused = false;
+      devPlaybackRef.current.seekElapsed = null;
+      setDevPaused(false);
 
       const render = (now) => {
         if (cancelled) return;
         const dt = Math.min(50, Math.max(0, now - lastNow));
         lastNow = now;
-        elapsed += dt;
+        if (IS_DEV && devPlaybackRef.current.seekElapsed !== null) {
+          elapsed = Math.max(0, devPlaybackRef.current.seekElapsed);
+          devPlaybackRef.current.seekElapsed = null;
+          handoffFired = false;
+        } else if (!IS_DEV || !devPlaybackRef.current.paused) {
+          elapsed += dt;
+        }
 
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -496,7 +523,7 @@ export default function PortfolioLoader() {
           const pxPerEighth = 4.3 * scale;
 
           if (elapsed < tl.T_ROLL_END) {
-            const u = easeOutQuart(elapsed / tl.T_ROLL_END);
+            const u = easeOutQuad(elapsed / tl.T_ROLL_END);
             yarnX = lerp(-16 * scale, centerX, u);
           } else if (elapsed < tl.T_POKE1_CONTACT) {
             yarnX = centerX;
@@ -550,7 +577,7 @@ export default function PortfolioLoader() {
             if (kt < tl.skidPauseEnd) {
               bobaState = "skid";
               bobaFrame = 0;
-              const skidU = easeOutCubic(clamp01(kt / tl.skidDur));
+              const skidU = easeOutQuad(clamp01(kt / tl.skidDur));
               bobaX = lerp(skidStartX, pokeStopX, skidU);
             } else if (kt < tl.skidRecoverEnd) {
               // Recovers cleanly onto normal upright all-fours before folding into the crouch!
@@ -562,37 +589,37 @@ export default function PortfolioLoader() {
               bobaState = "skid";
               bobaFrame = 1;
               bobaX = pokeStopX;
-            } else if (afterSkid < 1300) {
+            } else if (afterSkid < 800) {
               bobaState = "poke";
               bobaFrame = 0;
               bobaX = pokeStopX;
-            } else if (afterSkid < 1600) {
+            } else if (afterSkid < 1100) {
               bobaState = "poke";
               bobaFrame = 1;
               bobaX = pokeStopX;
-            } else if (afterSkid < 2200) {
+            } else if (afterSkid < 1700) {
               bobaState = "poke";
               bobaFrame = 0;
-              const inchU = easeOutCubic(clamp01((afterSkid - 1920) / 280));
+              const inchU = easeOutCubic(clamp01((afterSkid - 1420) / 280));
               bobaX = lerp(pokeStopX, poke2X, inchU);
-            } else if (afterSkid < 3200) {
+            } else if (afterSkid < 2250) {
               bobaState = "poke";
               bobaFrame = 0;
               bobaX = poke2X;
-            } else if (afterSkid < 3520) {
+            } else if (afterSkid < 2570) {
               bobaState = "poke";
               bobaFrame = 1;
               bobaX = poke2X;
-            } else if (afterSkid < 3940) {
+            } else if (afterSkid < 2890) {
               bobaState = "poke";
               bobaFrame = 0;
               bobaX = poke2X;
-            } else if (afterSkid < 4580) {
-              const stepU = easeInOutCubic(clamp01((afterSkid - 3940) / 640));
+            } else if (afterSkid < 3530) {
+              const stepU = easeInOutCubic(clamp01((afterSkid - 2890) / 640));
               bobaState = stepU > 0.08 && stepU < 0.92 ? "run" : "idle";
               bobaFrame =
                 bobaState === "run"
-                  ? Math.floor((afterSkid - 3940) / 84) % 12
+                  ? Math.floor((afterSkid - 2890) / 84) % 12
                   : 0;
               bobaX = lerp(poke2X, batStopX, stepU);
             } else {
@@ -701,19 +728,37 @@ export default function PortfolioLoader() {
         const rt = Math.max(0, elapsed - tl.T_IRIS_START);
         const grassRunDur = isMobile ? 680 : 880;
         const grassSkidDur = 580;
-        const grassSkidHold = 180;
+        const grassSkidHold = 100;
         const tGrassSkidStart = tl.T_RUN_START + grassRunDur;
         const tGrassSkidEnd = tGrassSkidStart + grassSkidDur;
         const tGrassIdleStart = tGrassSkidEnd + grassSkidHold;
-        const tLensStart = tGrassIdleStart + 120;
-        const tLensEnd = tLensStart + 1330;
+        const tLensStart = tGrassSkidEnd;
+        const tLensEnd = tLensStart + 950;
         // On mobile single-column, the grass already spans the full grid width (no circular lens shrink),
         // so hand off smoothly right after Boba settles into idle instead of waiting out the desktop lens duration.
         const handoffAt = isMobile ? tGrassIdleStart + 260 : tLensEnd;
+        const totalDur = tl.T_IRIS_START + handoffAt;
+
+        if (IS_DEV) {
+          devPlaybackRef.current.totalDur = totalDur;
+          if (scrubberRef.current) {
+            scrubberRef.current.max = String(Math.round(totalDur));
+            scrubberRef.current.value = String(
+              Math.min(Math.round(totalDur), Math.round(elapsed)),
+            );
+          }
+          if (timeLabelRef.current) {
+            timeLabelRef.current.textContent = `${(elapsed / 1000).toFixed(2)}s / ${(totalDur / 1000).toFixed(2)}s`;
+          }
+        }
 
         if (rt > 0 && !phaseSwitchedToLens) {
           phaseSwitchedToLens = true;
           setIntroPhase("lens");
+        } else if (rt <= 0 && phaseSwitchedToLens) {
+          phaseSwitchedToLens = false;
+          irisLayer.style.visibility = "hidden";
+          setIntroPhase("loader");
         }
 
         if (rt > 0 && rt < handoffAt && ictx) {
@@ -870,25 +915,28 @@ export default function PortfolioLoader() {
               fadeW,
             );
 
-            // Post-arrival slow soft-blurry circular lens closing from left onto targetStageLeft (ZERO right-edge shrinkage!)
+            // Post-arrival soft-blurry circular lens closing from bandLeft onto targetStageLeft (ZERO right-edge shrinkage!)
             if (rt >= tLensStart && !isMobile) {
               const rawLens = clamp01(
                 (rt - tLensStart) / (tLensEnd - tLensStart),
               );
-              const lensP = easeInOutCubic(rawLens);
+              const lensP = easeOutCubic(rawLens);
               const maskAppear = easeOutCubic(
-                clamp01((rt - tLensStart) / 480),
+                clamp01((rt - tLensStart) / 120),
               );
 
-              const startR = Math.max(w * 0.92, 680);
               const endCX = targetStageLeft + targetStageW * 0.6;
               const endCY = targetGroundY - 8 * homeScale;
               const endOuterR = endCX - targetStageLeft;
               const endInnerR = Math.max(40, endOuterR - fadeW);
 
-              const innerR = lerp(startR * 0.8, endInnerR, lensP);
-              const outerR = lerp(startR * 1.22, endOuterR, lensP);
-              const curCX = lerp(w * 0.62, endCX, lensP);
+              // Anchor the starting radius right at bandLeft so shrinking is visible immediately at tLensStart
+              const startOuterR = Math.max(endOuterR, endCX - bandLeft);
+              const startInnerR = Math.max(endInnerR, startOuterR - fadeW);
+
+              const innerR = lerp(startInnerR, endInnerR, lensP);
+              const outerR = lerp(startOuterR, endOuterR, lensP);
+              const curCX = endCX;
 
               ictx.save();
               const grad = ictx.createRadialGradient(
@@ -944,9 +992,40 @@ export default function PortfolioLoader() {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", sizeCanvases);
     };
-  }, [isLoaderActive, setIntroPhase]);
+  }, [isLoaderActive, replayCount, setIntroPhase]);
 
-  if (!isLoaderActive) return null;
+  const handleDevReplay = () => {
+    if (isLoaderActive) {
+      devPlaybackRef.current.paused = false;
+      devPlaybackRef.current.seekElapsed = 0;
+      setDevPaused(false);
+    } else {
+      replayIntro();
+    }
+  };
+
+  const handleDevTogglePause = () => {
+    const next = !devPlaybackRef.current.paused;
+    devPlaybackRef.current.paused = next;
+    setDevPaused(next);
+  };
+
+  const handleDevScrub = (e) => {
+    devPlaybackRef.current.seekElapsed = Number(e.target.value);
+  };
+
+  if (!isLoaderActive) {
+    if (!IS_DEV) return null;
+    return (
+      <button
+        type="button"
+        className="portfolio-loader-dev-replay"
+        onClick={handleDevReplay}
+      >
+        ↻ Replay intro
+      </button>
+    );
+  }
 
   return (
     <div
@@ -969,6 +1048,44 @@ export default function PortfolioLoader() {
       >
         <canvas ref={loaderCanvasRef} className="portfolio-loader-canvas" />
       </div>
+
+      {IS_DEV ? (
+        <div
+          className="portfolio-loader-dev-bar"
+          aria-label="Dev intro timeline controls"
+        >
+          <button
+            type="button"
+            className="portfolio-loader-dev-btn"
+            onClick={handleDevReplay}
+            title="Replay from start"
+          >
+            ↻ Replay
+          </button>
+          <button
+            type="button"
+            className="portfolio-loader-dev-btn"
+            onClick={handleDevTogglePause}
+            title={devPaused ? "Resume" : "Pause"}
+          >
+            {devPaused ? "▶ Play" : "⏸ Pause"}
+          </button>
+          <input
+            ref={scrubberRef}
+            type="range"
+            className="portfolio-loader-dev-scrubber"
+            min={0}
+            max={10000}
+            defaultValue={0}
+            step={10}
+            onChange={handleDevScrub}
+            aria-label="Scrub intro timeline"
+          />
+          <span ref={timeLabelRef} className="portfolio-loader-dev-time">
+            0.00s / 0.00s
+          </span>
+        </div>
+      ) : null}
 
       <button
         type="button"
