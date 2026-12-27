@@ -14,10 +14,8 @@ const STORAGE_KEY = "boba_portfolio_intro_seen";
 const LoaderContext = createContext({
   introPhase: "idle",
   isLoaderActive: false,
-  replayCount: 0,
   setIntroPhase: () => {},
   skipIntro: () => {},
-  replayIntro: () => {},
 });
 
 function shouldStartIntro(pathname) {
@@ -46,7 +44,6 @@ export function LoaderProvider({ children }) {
   const [introPhase, setIntroPhase] = useState(() =>
     shouldStartIntro(location.pathname) ? "loader" : "idle",
   );
-  const [replayCount, setReplayCount] = useState(0);
 
   // Mark session as seen in an effect (StrictMode-safe — never mutate sessionStorage in useState initializer!)
   useEffect(() => {
@@ -95,23 +92,11 @@ export function LoaderProvider({ children }) {
     );
   }, []);
 
-  const replayIntro = useCallback(() => {
-    setReplayCount((c) => c + 1);
-    setIntroPhase("loader");
-  }, []);
-
   const isLoaderActive = introPhase === "loader" || introPhase === "lens";
 
   return (
     <LoaderContext.Provider
-      value={{
-        introPhase,
-        isLoaderActive,
-        replayCount,
-        setIntroPhase,
-        skipIntro,
-        replayIntro,
-      }}
+      value={{ introPhase, isLoaderActive, setIntroPhase, skipIntro }}
     >
       {children}
     </LoaderContext.Provider>

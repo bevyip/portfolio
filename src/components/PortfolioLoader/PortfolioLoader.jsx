@@ -1,8 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { useLoader } from "../../context/LoaderContext";
 import "./PortfolioLoader.css";
-
-const IS_DEV = import.meta.env.DEV;
 
 const LOADER_ASSETS = {
   idle: "/pixel-cat/idle-sheet.png",
@@ -389,26 +387,11 @@ function computeTimeline(w, scale) {
 }
 
 export default function PortfolioLoader() {
-  const {
-    introPhase,
-    isLoaderActive,
-    replayCount,
-    setIntroPhase,
-    skipIntro,
-    replayIntro,
-  } = useLoader();
+  const { introPhase, isLoaderActive, setIntroPhase, skipIntro } = useLoader();
   const loaderLayerRef = useRef(null);
   const loaderCanvasRef = useRef(null);
   const irisLayerRef = useRef(null);
   const irisCanvasRef = useRef(null);
-  const scrubberRef = useRef(null);
-  const timeLabelRef = useRef(null);
-  const devPlaybackRef = useRef({
-    paused: false,
-    seekElapsed: null,
-    totalDur: 10000,
-  });
-  const [devPaused, setDevPaused] = useState(false);
 
   // Escape key skips the loader immediately
   useEffect(() => {
@@ -453,21 +436,12 @@ export default function PortfolioLoader() {
       if (cancelled) return;
       let elapsed = 0;
       let lastNow = performance.now();
-      devPlaybackRef.current.paused = false;
-      devPlaybackRef.current.seekElapsed = null;
-      setDevPaused(false);
 
       const render = (now) => {
         if (cancelled) return;
         const dt = Math.min(50, Math.max(0, now - lastNow));
         lastNow = now;
-        if (IS_DEV && devPlaybackRef.current.seekElapsed !== null) {
-          elapsed = Math.max(0, devPlaybackRef.current.seekElapsed);
-          devPlaybackRef.current.seekElapsed = null;
-          handoffFired = false;
-        } else if (!IS_DEV || !devPlaybackRef.current.paused) {
-          elapsed += dt;
-        }
+        elapsed += dt;
 
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -737,28 +711,10 @@ export default function PortfolioLoader() {
         // On mobile single-column, the grass already spans the full grid width (no circular lens shrink),
         // so hand off smoothly right after Boba settles into idle instead of waiting out the desktop lens duration.
         const handoffAt = isMobile ? tGrassIdleStart + 260 : tLensEnd;
-        const totalDur = tl.T_IRIS_START + handoffAt;
-
-        if (IS_DEV) {
-          devPlaybackRef.current.totalDur = totalDur;
-          if (scrubberRef.current) {
-            scrubberRef.current.max = String(Math.round(totalDur));
-            scrubberRef.current.value = String(
-              Math.min(Math.round(totalDur), Math.round(elapsed)),
-            );
-          }
-          if (timeLabelRef.current) {
-            timeLabelRef.current.textContent = `${(elapsed / 1000).toFixed(2)}s / ${(totalDur / 1000).toFixed(2)}s`;
-          }
-        }
 
         if (rt > 0 && !phaseSwitchedToLens) {
           phaseSwitchedToLens = true;
           setIntroPhase("lens");
-        } else if (rt <= 0 && phaseSwitchedToLens) {
-          phaseSwitchedToLens = false;
-          irisLayer.style.visibility = "hidden";
-          setIntroPhase("loader");
         }
 
         if (rt > 0 && rt < handoffAt && ictx) {
@@ -992,40 +948,9 @@ export default function PortfolioLoader() {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", sizeCanvases);
     };
-  }, [isLoaderActive, replayCount, setIntroPhase]);
+  }, [isLoaderActive, setIntroPhase]);
 
-  const handleDevReplay = () => {
-    if (isLoaderActive) {
-      devPlaybackRef.current.paused = false;
-      devPlaybackRef.current.seekElapsed = 0;
-      setDevPaused(false);
-    } else {
-      replayIntro();
-    }
-  };
-
-  const handleDevTogglePause = () => {
-    const next = !devPlaybackRef.current.paused;
-    devPlaybackRef.current.paused = next;
-    setDevPaused(next);
-  };
-
-  const handleDevScrub = (e) => {
-    devPlaybackRef.current.seekElapsed = Number(e.target.value);
-  };
-
-  if (!isLoaderActive) {
-    if (!IS_DEV) return null;
-    return (
-      <button
-        type="button"
-        className="portfolio-loader-dev-replay"
-        onClick={handleDevReplay}
-      >
-        ↻ Replay intro
-      </button>
-    );
-  }
+  if (!isLoaderActive) return null;
 
   return (
     <div
@@ -1048,44 +973,6 @@ export default function PortfolioLoader() {
       >
         <canvas ref={loaderCanvasRef} className="portfolio-loader-canvas" />
       </div>
-
-      {IS_DEV ? (
-        <div
-          className="portfolio-loader-dev-bar"
-          aria-label="Dev intro timeline controls"
-        >
-          <button
-            type="button"
-            className="portfolio-loader-dev-btn"
-            onClick={handleDevReplay}
-            title="Replay from start"
-          >
-            ↻ Replay
-          </button>
-          <button
-            type="button"
-            className="portfolio-loader-dev-btn"
-            onClick={handleDevTogglePause}
-            title={devPaused ? "Resume" : "Pause"}
-          >
-            {devPaused ? "▶ Play" : "⏸ Pause"}
-          </button>
-          <input
-            ref={scrubberRef}
-            type="range"
-            className="portfolio-loader-dev-scrubber"
-            min={0}
-            max={10000}
-            defaultValue={0}
-            step={10}
-            onChange={handleDevScrub}
-            aria-label="Scrub intro timeline"
-          />
-          <span ref={timeLabelRef} className="portfolio-loader-dev-time">
-            0.00s / 0.00s
-          </span>
-        </div>
-      ) : null}
 
       <button
         type="button"
