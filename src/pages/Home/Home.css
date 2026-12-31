@@ -104,13 +104,13 @@
 .home-hero-line {
   display: block;
   overflow: hidden;
-  line-height: 1.05;
+  line-height: 1.1;
   margin: 0;
   padding-bottom: 0.2em; /* room for descenders (g, y, p) */
 }
 .home-hero-line-inner {
   display: block;
-  line-height: 1.05;
+  line-height: 1.1;
 }
 .home-bio-line {
   display: block;
@@ -129,25 +129,26 @@
 
 /* Title: full width of column */
 .home-hero {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 500;
+  font-weight: 600;
+  font-variation-settings: "EXPO" -10;
   color: #1e1e1e;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
   margin: 0 0 1.25rem 0;
 }
 
 .home-hero em {
   font-style: italic;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Subtitle — full width of .home-landing-inner text column */
 .home-bio {
   width: 100%;
   max-width: 100%;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(0.95rem, 2vw, 18px);
   color: #353535;
   line-height: 1.6;
@@ -200,20 +201,13 @@
   width: 100%;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .home-landing .home-company-with-logo {
     margin-left: 0.1em;
   }
 
   .home-hero {
-    font-size: 2.25rem;
-  }
-
-  /* 375px and smaller: slightly smaller titles */
-  @media (max-width: 375px) {
-    .home-hero {
-      font-size: 2.1rem;
-    }
+    font-size: clamp(1.5rem, 8.2vw, 2.5rem);
   }
 }
 
@@ -256,7 +250,7 @@
   border: 0;
   padding: 0.35rem 0;
   margin: 0;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(0.95rem, 2vw, 18px);
   font-weight: 300;
   line-height: 1.4;
@@ -456,17 +450,18 @@
 }
 
 .home-play-title {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 500;
+  font-weight: 600;
+  font-variation-settings: "EXPO" -10;
   color: #1e1e1e;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   margin: 0 0 1.25rem 0;
 }
 
 .home-play-subtitle {
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(0.95rem, 2vw, 18px);
   color: #353535;
   line-height: 1.6;

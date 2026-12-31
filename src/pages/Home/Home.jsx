@@ -99,15 +99,15 @@ const Home = () => {
     // While first-visit loader or soft lens is running: keep cat positioned at final y=0 (opacity 0)
     // so PortfolioLoader measures its exact resting pixel box, and hold hero/work hidden cleanly.
     if (introPhase === "loader" || introPhase === "lens") {
-      gsap.set(titleLines, { y: "120%", opacity: 0 });
-      gsap.set(bioLine, { y: "120%", opacity: 0 });
-      gsap.set(cat, { opacity: 0, y: 0 });
+      gsap.set(titleLines, { y: "120%", opacity: 0, pointerEvents: "none" });
+      gsap.set(bioLine, { y: "120%", opacity: 0, pointerEvents: "none" });
+      gsap.set(cat, { opacity: 0, y: 0, pointerEvents: "none" });
       if (filterRef.current) {
-        gsap.set(filterRef.current, { opacity: 0, y: 10 });
+        gsap.set(filterRef.current, { opacity: 0, y: 10, pointerEvents: "none" });
       }
       const cards = getVisibleBentoCards();
       if (cards.length) {
-        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985 });
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985, pointerEvents: "none" });
       }
       return undefined;
     }
@@ -115,18 +115,29 @@ const Home = () => {
     // Coordinated first-visit reveal right after Boba lands and the soft circular lens settles!
     if (introPhase === "reveal") {
       // 1-frame pixel-locked handoff to live PixelCat; keep hero & bio 100% hidden until rise starts
-      gsap.set(cat, { opacity: 1, y: 0 });
-      gsap.set(titleLines, { y: "120%", opacity: 0 });
-      gsap.set(bioLine, { y: "120%", opacity: 0 });
+      gsap.set(cat, { opacity: 1, y: 0, clearProps: "pointerEvents" });
+      gsap.set(titleLines, { y: "120%", opacity: 0, pointerEvents: "none" });
+      gsap.set(bioLine, { y: "120%", opacity: 0, pointerEvents: "none" });
+      if (filterRef.current) {
+        gsap.set(filterRef.current, { opacity: 0, y: 10, pointerEvents: "none" });
+      }
 
       const cards = getVisibleBentoCards();
+      if (cards.length) {
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985, pointerEvents: "none" });
+      }
+
       const tl = gsap.timeline({
         onComplete: () => {
+          gsap.set(titleLines, { clearProps: "pointerEvents" });
+          gsap.set(bioLine, { clearProps: "pointerEvents" });
           if (filterRef.current) {
-            gsap.set(filterRef.current, { clearProps: "transform,opacity" });
+            gsap.set(filterRef.current, {
+              clearProps: "transform,opacity,pointerEvents",
+            });
           }
           if (cards.length) {
-            gsap.set(cards, { clearProps: "transform,opacity" });
+            gsap.set(cards, { clearProps: "transform,opacity,pointerEvents" });
           }
           setIntroPhase("done");
         },
@@ -140,6 +151,7 @@ const Home = () => {
           opacity: 1,
           duration: 0.92,
           ease: "power4.out",
+          onComplete: () => gsap.set(titleLines, { clearProps: "pointerEvents" }),
         },
         0.65,
       ).to(
@@ -149,38 +161,43 @@ const Home = () => {
           opacity: 1,
           duration: 0.86,
           ease: "power3.out",
+          onComplete: () => gsap.set(bioLine, { clearProps: "pointerEvents" }),
         },
         0.93,
       );
 
       // Navbar glides downward at 1.63s (coordinated in Nav.jsx), then Work filters (+2.37s) & Bento cards (+2.57s, 115ms stagger)
       if (filterRef.current) {
+        const filterEl = filterRef.current;
         tl.to(
-          filterRef.current,
+          filterEl,
           {
             opacity: 1,
             y: 0,
             duration: 0.56,
             ease: "power2.out",
+            onComplete: () =>
+              gsap.set(filterEl, { clearProps: "transform,opacity,pointerEvents" }),
           },
           2.37,
         );
       }
 
-      if (cards.length) {
+      cards.forEach((card, index) => {
         tl.to(
-          cards,
+          card,
           {
             opacity: 1,
             y: 0,
             scale: 1,
             duration: 0.76,
-            stagger: 0.115,
             ease: "power3.out",
+            onComplete: () =>
+              gsap.set(card, { clearProps: "transform,opacity,pointerEvents" }),
           },
-          2.57,
+          2.57 + index * 0.115,
         );
-      }
+      });
 
       return () => tl.kill();
     }
@@ -188,24 +205,29 @@ const Home = () => {
     // Returning / non-loader visit (introPhase === "idle") — EXACT SAME sequence:
     // 1. Boba component -> 2. Landing text (hero lines together + bio) -> 3. Nav -> 4. Work filter + Bento cards 1, 2, 3!
     if (introPhase === "idle") {
-      gsap.set(cat, { opacity: 0, y: 24 });
-      gsap.set(titleLines, { y: "120%", opacity: 0 });
-      gsap.set(bioLine, { y: "120%", opacity: 0 });
+      gsap.set(cat, { opacity: 0, y: 24, pointerEvents: "none" });
+      gsap.set(titleLines, { y: "120%", opacity: 0, pointerEvents: "none" });
+      gsap.set(bioLine, { y: "120%", opacity: 0, pointerEvents: "none" });
       if (filterRef.current) {
-        gsap.set(filterRef.current, { opacity: 0, y: 10 });
+        gsap.set(filterRef.current, { opacity: 0, y: 10, pointerEvents: "none" });
       }
       const cards = getVisibleBentoCards();
       if (cards.length) {
-        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985 });
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.985, pointerEvents: "none" });
       }
 
       const tl = gsap.timeline({
         onComplete: () => {
+          gsap.set(cat, { clearProps: "pointerEvents" });
+          gsap.set(titleLines, { clearProps: "pointerEvents" });
+          gsap.set(bioLine, { clearProps: "pointerEvents" });
           if (filterRef.current) {
-            gsap.set(filterRef.current, { clearProps: "transform,opacity" });
+            gsap.set(filterRef.current, {
+              clearProps: "transform,opacity,pointerEvents",
+            });
           }
           if (cards.length) {
-            gsap.set(cards, { clearProps: "transform,opacity" });
+            gsap.set(cards, { clearProps: "transform,opacity,pointerEvents" });
           }
         },
       });
@@ -218,6 +240,7 @@ const Home = () => {
           y: 0,
           duration: 0.68,
           ease: "power3.out",
+          onComplete: () => gsap.set(cat, { clearProps: "pointerEvents" }),
         },
         0.04,
       )
@@ -229,6 +252,7 @@ const Home = () => {
             opacity: 1,
             duration: 0.92,
             ease: "power4.out",
+            onComplete: () => gsap.set(titleLines, { clearProps: "pointerEvents" }),
           },
           0.52,
         )
@@ -239,6 +263,7 @@ const Home = () => {
             opacity: 1,
             duration: 0.86,
             ease: "power3.out",
+            onComplete: () => gsap.set(bioLine, { clearProps: "pointerEvents" }),
           },
           0.8,
         );
@@ -246,13 +271,16 @@ const Home = () => {
       // 3. Nav glides downward at 1.48s (coordinated in Nav.jsx)
       // 4. Work filters (+2.18s) & Bento cards (+2.38s, smooth 1-2-3 reading-order cascade)
       if (filterRef.current) {
+        const filterEl = filterRef.current;
         tl.to(
-          filterRef.current,
+          filterEl,
           {
             opacity: 1,
             y: 0,
             duration: 0.56,
             ease: "power2.out",
+            onComplete: () =>
+              gsap.set(filterEl, { clearProps: "transform,opacity,pointerEvents" }),
           },
           2.18,
         );
@@ -266,8 +294,9 @@ const Home = () => {
             y: 0,
             scale: 1,
             duration: 0.76,
-            stagger: 0.115,
             ease: "power3.out",
+            onComplete: () =>
+              gsap.set(cards, { clearProps: "transform,opacity,pointerEvents" }),
           },
           2.38,
         );
@@ -276,10 +305,17 @@ const Home = () => {
       return () => tl.kill();
     }
 
-    // introPhase === "done": ensure everything is cleanly visible
-    gsap.set(titleLines, { y: 0, opacity: 1 });
-    gsap.set(bioLine, { y: 0, opacity: 1 });
-    gsap.set(cat, { opacity: 1, y: 0 });
+    // introPhase === "done": ensure everything is cleanly visible and interactive
+    gsap.set(titleLines, { y: 0, opacity: 1, clearProps: "pointerEvents" });
+    gsap.set(bioLine, { y: 0, opacity: 1, clearProps: "pointerEvents" });
+    gsap.set(cat, { opacity: 1, y: 0, clearProps: "pointerEvents" });
+    if (filterRef.current) {
+      gsap.set(filterRef.current, { clearProps: "transform,opacity,pointerEvents" });
+    }
+    const cards = getVisibleBentoCards();
+    if (cards.length) {
+      gsap.set(cards, { clearProps: "transform,opacity,pointerEvents" });
+    }
     return undefined;
   }, [introPhase, setIntroPhase]);
 

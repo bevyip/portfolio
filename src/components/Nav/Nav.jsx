@@ -102,46 +102,49 @@ const Nav = () => {
     if (!navRef.current) return;
 
     const path = location.pathname;
-    const isWorkPage = path === "/work";
     const isCaseStudyPage = CASE_STUDY_PATHS.includes(path);
     const onDefaultHome = isDefaultHomePath(path);
 
     // While first-visit Boba loader or lens is active on Home, hold navbar hidden above viewport
     if (onDefaultHome && (effectiveHomePhase === "loader" || effectiveHomePhase === "lens")) {
-      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      gsap.set(navRef.current, { y: -100, opacity: 0, pointerEvents: "none" });
       return;
     }
 
     // Coordinated first-visit reveal: navbar glides smoothly downward AFTER left hero rises (+1.63s)
     if (onDefaultHome && effectiveHomePhase === "reveal") {
-      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      const navEl = navRef.current;
+      gsap.set(navEl, { y: -100, opacity: 0, pointerEvents: "none" });
       const navTl = gsap.timeline();
-      navTl.to(navRef.current, {
+      navTl.to(navEl, {
         y: 0,
         opacity: 1,
         duration: LANDING_NAV_DURATION,
         ease: "power3.out",
         delay: 1.63,
+        onComplete: () => gsap.set(navEl, { clearProps: "pointerEvents" }),
       });
       return () => navTl.kill();
     }
 
     // Once first-visit reveal finishes while staying on Home, keep nav visible without re-animating
     if (onDefaultHome && effectiveHomePhase === "done") {
-      gsap.set(navRef.current, { y: 0, opacity: 1 });
+      gsap.set(navRef.current, { y: 0, opacity: 1, clearProps: "pointerEvents" });
       return;
     }
 
     // Non-loader / returning visit to Home: same Boba -> Landing Text -> Nav (+1.48s) -> Work sequence!
     if (onDefaultHome && effectiveHomePhase === "idle") {
-      gsap.set(navRef.current, { y: -100, opacity: 0 });
+      const navEl = navRef.current;
+      gsap.set(navEl, { y: -100, opacity: 0, pointerEvents: "none" });
       const navTl = gsap.timeline();
-      navTl.to(navRef.current, {
+      navTl.to(navEl, {
         y: 0,
         opacity: 1,
         duration: LANDING_NAV_DURATION,
         ease: "power3.out",
         delay: LANDING_NAV_DELAY,
+        onComplete: () => gsap.set(navEl, { clearProps: "pointerEvents" }),
       });
       return () => navTl.kill();
     }
@@ -150,12 +153,8 @@ const Nav = () => {
     gsap.set(navRef.current, {
       y: -100,
       opacity: 0,
+      clearProps: "pointerEvents",
     });
-
-    // Work page: let the Work component control the navbar animation
-    if (isWorkPage) {
-      return;
-    }
 
     // Case study pages: show nav immediately (no fade-in)
     if (isCaseStudyPage) {

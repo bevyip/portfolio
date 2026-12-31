@@ -24,7 +24,8 @@
 }
 
 .experience-timeline-title {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 3.5rem;
   font-weight: 400;
   letter-spacing: -0.05em; /* tracking-tighter */

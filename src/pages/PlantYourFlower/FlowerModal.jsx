@@ -182,7 +182,18 @@ export default function FlowerModal({
                 className={`flower-modal-primary${isGenerating ? " flower-modal-primary--loading" : ""}`}
                 disabled={isGenerating || !message.trim()}
               >
-                {isGenerating ? "Creating your flower…" : "Create"}
+                {isGenerating ? (
+                  <>
+                    Creating your flower
+                    <span className="flower-loading-dots" aria-hidden="true">
+                      <span>.</span>
+                      <span>.</span>
+                      <span>.</span>
+                    </span>
+                  </>
+                ) : (
+                  "Create"
+                )}
               </button>
             </form>
           </div>
@@ -193,7 +204,7 @@ export default function FlowerModal({
                 id="flower-modal-title"
                 className="flower-modal-title flower-modal-title--playfair"
               >
-                Your flower is ready.
+                Your flower is ready
               </h2>
               <span className="flower-modal-info">
                 <button

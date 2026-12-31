@@ -41,7 +41,7 @@
   background: transparent;
   border: 0;
   padding: 0.4rem 0.65rem;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 400;
   letter-spacing: 0.02em;

@@ -11,7 +11,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          "Satoshi",
+          "var(--font-sans)",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",

@@ -10,7 +10,6 @@ import ScrollToTop from "./components/ScrollToTop";
 import BackToTop from "./components/BackToTop/BackToTop";
 import Home from "./pages/Home/Home";
 import About from "./pages/About/About";
-import Work from "./pages/Work/Work";
 import VenmoCaseStudy from "./pages/VenmoCaseStudy/VenmoCaseStudy";
 import MoodleCaseStudy from "./pages/MoodleCaseStudy/MoodleCaseStudy";
 import WholeFoodsCaseStudy from "./pages/WholeFoodsCaseStudy/WholeFoodsCaseStudy";
@@ -84,7 +83,6 @@ function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
-              <Route path="/work" element={<Work />} />
               <Route path="/venmo" element={<VenmoCaseStudy />} />
               <Route path="/moodle" element={<MoodleCaseStudy />} />
               <Route path="/wholefoods" element={<WholeFoodsCaseStudy />} />

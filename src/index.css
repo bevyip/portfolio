@@ -23,6 +23,8 @@
 
 @layer base {
   :root {
+    --font-display: "Exposure", Georgia, serif;
+    --font-sans: "Satoshi", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --page-max-width: 110rem; /* 1760px — wide content shell */
     --page-gutter-x: 1.5rem;
     --bento-card-radius: 4px;

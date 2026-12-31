@@ -116,7 +116,8 @@
   line-height: 1.15;
   margin: 0 0 14px;
   letter-spacing: -0.04em;
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   max-width: none;
   white-space: nowrap;
 }
@@ -136,7 +137,7 @@
   color: #999;
   margin: 0 0 18px;
   font-weight: 400;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.55;
   max-width: none;
   white-space: nowrap;
@@ -148,7 +149,7 @@
   color: #666;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   white-space: nowrap;
 }
 
@@ -196,7 +197,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   transition: color 0.25s ease;
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
 }
 
 .social-link:hover {

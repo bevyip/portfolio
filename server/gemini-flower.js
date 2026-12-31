@@ -6,7 +6,8 @@ import { GoogleGenAI } from "@google/genai";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REFERENCE_FILES = Array.from({ length: 10 }, (_, i) => `${i + 1}.png`);
 
-const DEFAULT_MODEL = "gemini-nano-banana-2.1";
+const DEFAULT_MODEL = "gemini-nano-banana-3";
+const FALLBACK_MODEL = "gemini-nano-banana-2.1";
 
 let referencePartsCache = null;
 
@@ -101,22 +102,10 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export async function generateFlower({ name, color, message, env = process.env }) {
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      "Missing GEMINI_API_KEY. Add it to .env.local for local dev or Vercel env vars for production.",
-    );
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
-  const model = env.GEMINI_IMAGE_MODEL || DEFAULT_MODEL;
-  const prompt = buildPrompt({ name, color, message });
-  const references = loadReferenceParts();
-
+async function requestFlowerImage(ai, model, contents) {
   const response = await ai.models.generateContent({
     model,
-    contents: [{ text: prompt }, ...references],
+    contents,
     config: {
       responseModalities: ["TEXT", "IMAGE"],
     },
@@ -149,9 +138,51 @@ export async function generateFlower({ name, color, message, env = process.env }
     image: imageBase64,
     mimeType,
     model,
-    prompt,
     text: textParts.join("\n"),
   };
+}
+
+export async function generateFlower({ name, color, message, env = process.env }) {
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+      "Missing GEMINI_API_KEY. Add it to .env.local for local dev or Vercel env vars for production.",
+    );
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+  const primaryModel = env.GEMINI_IMAGE_MODEL || DEFAULT_MODEL;
+  const fallbackModel = env.GEMINI_IMAGE_FALLBACK_MODEL || FALLBACK_MODEL;
+  const modelsToTry =
+    fallbackModel && fallbackModel !== primaryModel
+      ? [primaryModel, fallbackModel]
+      : [primaryModel];
+
+  const prompt = buildPrompt({ name, color, message });
+  const references = loadReferenceParts();
+  const contents = [{ text: prompt }, ...references];
+
+  let lastError;
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    try {
+      const result = await requestFlowerImage(ai, model, contents);
+      return {
+        ...result,
+        prompt,
+      };
+    } catch (err) {
+      if (!err.model) err.model = model;
+      lastError = err;
+      if (i < modelsToTry.length - 1) {
+        console.warn(
+          `[gemini-flower] ${model} failed (${err.message || err}), falling back to ${modelsToTry[i + 1]}`,
+        );
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 export function createGeminiFlowerMiddleware(env) {

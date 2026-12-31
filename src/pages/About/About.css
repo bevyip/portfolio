@@ -51,7 +51,8 @@
 }
 
 .about-sandbox-title {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 2.5rem;
   font-weight: 300;
   letter-spacing: -0.05em;
@@ -100,12 +101,13 @@
 
 /* Title: landing-style — Playfair Display, italic "How" */
 .about-sandbox-how-title {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2.25rem, 4.5vw, 4.25rem);
-  font-weight: 500;
+  font-weight: 600;
+  font-variation-settings: "EXPO" -10;
   color: #1e1e1e;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   margin: 0 0 2.5rem 0;
 }
 
@@ -117,7 +119,7 @@
 
 .about-sandbox-how-title em {
   font-style: italic;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* ----- Where I've been (experience section) ----- */
@@ -468,7 +470,7 @@
 }
 
 .about-sandbox-enjoy-desc {
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(1rem, 1.5vw, 1.125rem);
   line-height: 1.6;
   color: #374151;
@@ -503,7 +505,7 @@
 }
 
 .about-sandbox-text {
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(1rem, 1.5vw, 1.125rem);
   line-height: 1.6;
   color: #374151;

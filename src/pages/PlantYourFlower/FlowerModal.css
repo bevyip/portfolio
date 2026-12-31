@@ -18,7 +18,7 @@
   width: min(100%, 28rem);
   max-height: min(90vh, 44rem);
   overflow: visible;
-  padding: 1.75rem 1.5rem 1.5rem;
+  padding: 1.5rem;
   border-radius: 0.5rem;
   background: #fafcf8;
   border: 1px solid rgba(18, 42, 4, 0.08);
@@ -30,13 +30,13 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px;
+  padding: 0 4px 4px;
 }
 
 .flower-modal-close {
   position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
+  top: 1.5rem;
+  right: 1.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,28 +55,33 @@
 
 .flower-modal-title {
   margin: 0 0 1.25rem;
+  padding-right: 2.25rem;
   font-size: 1.5rem;
+  line-height: 2rem;
   font-weight: 700;
   color: #0f0f0f;
 }
 
 .flower-modal-title--playfair {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
 }
 
 .flower-modal-title-row {
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: nowrap;
   gap: 0.35rem;
   margin-bottom: 1.25rem;
+  padding-right: 2.25rem;
 }
 
 .flower-modal-title-row .flower-modal-title {
   margin: 0;
-  line-height: 1.25;
+  padding-right: 0;
+  line-height: 2rem;
 }
 
 .flower-modal-info {
@@ -288,6 +293,63 @@
 
 .flower-modal-primary--loading:disabled {
   cursor: wait;
+}
+
+.flower-loading-dots {
+  display: inline-flex;
+}
+
+.flower-loading-dots span {
+  display: inline-block;
+  animation-duration: 1.2s;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+
+.flower-loading-dots span:nth-child(1) {
+  animation-name: flower-dot-1;
+}
+
+.flower-loading-dots span:nth-child(2) {
+  animation-name: flower-dot-2;
+}
+
+.flower-loading-dots span:nth-child(3) {
+  animation-name: flower-dot-3;
+}
+
+@keyframes flower-dot-1 {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes flower-dot-2 {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes flower-dot-3 {
+  0% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flower-loading-dots span {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 .flower-modal-error {

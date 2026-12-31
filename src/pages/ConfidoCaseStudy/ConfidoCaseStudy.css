@@ -72,7 +72,8 @@
 }
 
 .confido-hero-title {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 3rem;
   font-weight: 500;
   letter-spacing: -0.06em;
@@ -171,7 +172,7 @@
   letter-spacing: 0.025em;
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   position: relative;
   overflow: hidden;
 }
@@ -299,7 +300,8 @@
 }
 
 .confido-context-title {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 2rem;
   font-weight: 600;
   color: #0f0f0f;
@@ -386,7 +388,8 @@
 }
 
 .confido-impact-value {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 2.5rem;
   font-weight: 600;
   color: #695b4d;
@@ -782,7 +785,8 @@
 }
 
 .confido-reflection-title-text {
-  font-family: "Crimson Pro", serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 2.25rem;
   font-weight: 600;
   color: #0f0f0f;
@@ -877,7 +881,7 @@
 }
 
 .confido-see-next-card-title {
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-sans);
   font-size: 1.25rem;
   font-weight: 600;
   color: #0f0f0f;

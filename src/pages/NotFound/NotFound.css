@@ -14,7 +14,8 @@
 }
 
 .not-found-title {
-  font-family: "Satoshi", sans-serif;
+  font-family: var(--font-display);
+  font-variation-settings: "EXPO" -10;
   font-size: 8rem;
   font-weight: 700;
   line-height: 1;
