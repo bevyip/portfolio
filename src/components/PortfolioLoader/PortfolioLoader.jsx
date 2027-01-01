@@ -39,6 +39,9 @@ const GRASS_META = {
 };
 const GRASS_CYCLE_W = GRASS_PAT.reduce((sum, k) => sum + GRASS_META[k].w, 0);
 
+// Overall intro playback: 1.3× faster than the original authored timeline.
+const INTRO_PLAYBACK_RATE = 1.3;
+
 const easeOutQuad = (t) => 1 - Math.pow(1 - t, 2);
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
@@ -441,7 +444,7 @@ export default function PortfolioLoader() {
         if (cancelled) return;
         const dt = Math.min(50, Math.max(0, now - lastNow));
         lastNow = now;
-        elapsed += dt;
+        elapsed += dt * INTRO_PLAYBACK_RATE;
 
         const w = window.innerWidth;
         const h = window.innerHeight;
