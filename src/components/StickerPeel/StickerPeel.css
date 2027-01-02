@@ -3,6 +3,7 @@
   --sticker-p: 10px;
   --sticker-peelback-hover: 15%;
   --sticker-peelback-drag: 0%;
+  --sticker-peel-progress: 0.15;
   --sticker-start: calc(-1 * var(--sticker-p));
   --sticker-end: calc(100% + var(--sticker-p));
   --sticker-shadow-opacity: 0.28;
@@ -112,20 +113,20 @@
   clip-path: polygon(
     var(--sticker-start) var(--sticker-start),
     var(--sticker-end) var(--sticker-start),
-    var(--sticker-end) var(--sticker-peelback-hover),
-    var(--sticker-start) var(--sticker-peelback-hover)
+    var(--sticker-end) calc(var(--sticker-peelback-hover) + 1px),
+    var(--sticker-start) calc(var(--sticker-peelback-hover) + 1px)
   );
-  top: calc(-100% + 2 * var(--sticker-peelback-hover));
+  top: calc(-100% + 2 * var(--sticker-peelback-hover) - 1px);
 }
 
 .sticker-container.dragging .flap {
   clip-path: polygon(
     var(--sticker-start) var(--sticker-start),
     var(--sticker-end) var(--sticker-start),
-    var(--sticker-end) var(--sticker-peelback-drag),
-    var(--sticker-start) var(--sticker-peelback-drag)
+    var(--sticker-end) calc(var(--sticker-peelback-drag) + 1px),
+    var(--sticker-start) calc(var(--sticker-peelback-drag) + 1px)
   );
-  top: calc(-100% + 2 * var(--sticker-peelback-drag));
+  top: calc(-100% + 2 * var(--sticker-peelback-drag) - 1px);
   transition: none;
 }
 
@@ -142,6 +143,58 @@
 
 .flap-image {
   transform: rotate(calc(-1 * var(--peel-direction)));
+}
+
+.flap-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+  background-image:
+    /* Crisp specular white sheen that glides across as you peel */
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, 0.45) 45%,
+      rgba(255, 255, 255, 0.88) 50%,
+      rgba(255, 255, 255, 0.4) 55%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    /* Subtle metallic silver tonal bands for foil depth */
+    linear-gradient(
+      128deg,
+      rgba(176, 180, 188, 0.72) 0%,
+      rgba(228, 231, 236, 0.72) 24%,
+      rgba(164, 169, 178, 0.68) 48%,
+      rgba(234, 236, 240, 0.75) 72%,
+      rgba(182, 186, 194, 0.72) 100%
+    ),
+    /* Soft cross-angle sheen */
+    linear-gradient(
+      42deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(142, 146, 154, 0.24) 50%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+  background-size: 240% 240%, 190% 190%, 100% 100%;
+  background-position:
+    calc(12% + var(--sticker-peel-progress) * 76%) calc(12% + var(--sticker-peel-progress) * 76%),
+    calc(85% - var(--sticker-peel-progress) * 70%) calc(15% + var(--sticker-peel-progress) * 65%),
+    0% 0%;
+  transition: background-position 0.3s ease-out;
+}
+
+.sticker-container.dragging .flap-holo {
+  transition: none;
+}
+
+.sticker-container.peeled .flap-holo {
+  transition: background-position 0.5s ease-in;
 }
 
 .sticker-image,

@@ -217,25 +217,27 @@ const StickerPeel = ({
     };
   }, [peelThreshold, peelFollowMs]);
 
-  const cssVars = useMemo(
-    () => ({
+  const cssVars = useMemo(() => {
+    const peelProgress = isPeeled ? 1 : Math.max(0, Math.min(1, peelAmount / 100));
+    return {
       "--sticker-rotate": `${rotate}deg`,
       "--sticker-p": `${defaultPadding}px`,
       "--sticker-peelback-hover": `${peelBackHoverPct}%`,
       "--sticker-peelback-drag": `${peelAmount}%`,
+      "--sticker-peel-progress": peelProgress,
       "--sticker-width": `${width}px`,
       "--sticker-shadow-opacity": shadowIntensity,
       "--peel-direction": `${peelDirection}deg`,
-    }),
-    [
-      rotate,
-      peelBackHoverPct,
-      peelAmount,
-      width,
-      shadowIntensity,
-      peelDirection,
-    ],
-  );
+    };
+  }, [
+    rotate,
+    peelBackHoverPct,
+    peelAmount,
+    isPeeled,
+    width,
+    shadowIntensity,
+    peelDirection,
+  ]);
 
   const containerClassName = [
     "sticker-container",
@@ -265,7 +267,7 @@ const StickerPeel = ({
 
           <filter id={expandAndFillId}>
             <feOffset dx="0" dy="0" in="SourceAlpha" result="shape" />
-            <feFlood floodColor="rgb(179,179,179)" result="flood" />
+            <feFlood floodColor="rgb(214,218,226)" result="flood" />
             <feComposite operator="in" in="flood" in2="shape" />
           </filter>
         </defs>
@@ -293,6 +295,14 @@ const StickerPeel = ({
             style={{ filter: `url(#${expandAndFillId})` }}
             draggable="false"
             onContextMenu={(e) => e.preventDefault()}
+          />
+          <div
+            className="flap-holo"
+            aria-hidden="true"
+            style={{
+              maskImage: `url("${imageSrc}")`,
+              WebkitMaskImage: `url("${imageSrc}")`,
+            }}
           />
         </div>
       </div>
