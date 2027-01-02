@@ -191,9 +191,9 @@ const About = () => {
                   <span className="about-sandbox-link-institution">
                     Google Creative Lab
                   </span>
-                  , I'm
-                  designing, prototyping, and being closer to the people behind
-                  the screens than ever before. At the end of the day,{" "}
+                  , I'm designing, tinkering, and being closer to the people on
+                  the other side of the screen than ever before. At the end of
+                  the day,{" "}
                   <span className="about-sandbox-accent">
                     I just want to create experiences that remain useful, fun,
                     and spark a little childlike wonder and delight in everyone.
